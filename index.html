@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Spruce Street CMA — Insight Dashboard</title>
+  <style>
+    :root{
+      --bg0:#090914;
+      --bg1:#0f0f24;
+      --card:#121236cc;
+      --card2:#151546cc;
+      --stroke:#2b2b66;
+      --text:#eef0ff;
+      --muted:#b9bdf5;
+      --muted2:#8a90d6;
+      --good:#48d597;
+      --bad:#ff6b8b;
+      --warn:#ffd86b;
+      --accent:#a78bfa;
+      --accent2:#7c3aed;
+      --shadow: 0 14px 40px rgba(0,0,0,.35);
+      --radius: 20px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(900px 450px at 20% 10%, rgba(124,58,237,.25), transparent 60%),
+        radial-gradient(700px 400px at 80% 20%, rgba(167,139,250,.20), transparent 55%),
+        radial-gradient(800px 500px at 60% 90%, rgba(72,213,151,.10), transparent 60%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      min-height:100vh;
+    }
+
+    .wrap{max-width:1200px;margin:0 auto;padding:22px 18px 30px;}
+    header{
+      display:flex; gap:14px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap;
+      padding:18px 16px;
+      border:1px solid rgba(167,139,250,.25);
+      background:linear-gradient(180deg, rgba(18,18,54,.72), rgba(15,15,36,.42));
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      position:sticky; top:0; z-index:10;
+      backdrop-filter: blur(10px);
+    }
+
+    .title h1{
+      margin:0;
+      font-size:20px;
+      letter-spacing:.3px;
+      font-weight:800;
+    }
+    .title p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.35}
+
+    .pillrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .pill{
+      border:1px solid rgba(167,139,250,.28);
+      background: rgba(18,18,54,.55);
+      padding:10px 12px;
+      border-radius:999px;
+      color:var(--muted);
+      font-size:12.5px;
+      display:flex; gap:10px; align-items:center;
+      box-shadow: 0 10px 25px rgba(0,0,0,.18);
+      user-select:none;
+    }
+    .pill b{color:var(--text); font-weight:800; letter-spacing:.2px}
+
+    .btn{
+      border:1px solid rgba(167,139,250,.35);
+      background: linear-gradient(180deg, rgba(167,139,250,.22), rgba(124,58,237,.18));
+      color:var(--text);
+      border-radius:999px;
+      padding:10px 12px;
+      font-weight:700;
+      font-size:12.5px;
+      cursor:pointer;
+      transition: transform .15s ease, filter .15s ease, border-color .15s ease;
+      box-shadow: 0 12px 28px rgba(0,0,0,.22);
+    }
+    .btn:hover{transform: translateY(-1px); filter: brightness(1.06); border-color: rgba(167,139,250,.6)}
+    .btn:active{transform: translateY(0px); filter: brightness(.98)}
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.25fr .75fr;
+      gap:14px;
+      margin-top:14px;
+    }
+    @media (max-width: 980px){
+      .grid{grid-template-columns:1fr}
+      header{position:relative}
+    }
+
+    .card{
+      border:1px solid rgba(167,139,250,.20);
+      background: linear-gradient(180deg, rgba(18,18,54,.65), rgba(18,18,54,.40));
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:14px;
+      overflow:hidden;
+      position:relative;
+    }
+    .card::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(300px 160px at 20% 10%, rgba(167,139,250,.16), transparent 60%),
+        radial-gradient(260px 140px at 80% 0%, rgba(124,58,237,.14), transparent 60%),
+        radial-gradient(240px 140px at 60% 110%, rgba(72,213,151,.10), transparent 60%);
+      pointer-events:none;
+    }
+    .card > *{position:relative}
+
+    .card h2{
+      margin:0 0 10px;
+      font-size:14px;
+      color:var(--muted);
+      letter-spacing:.35px;
+      text-transform:uppercase;
+    }
+
+    .kpiRow{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:12px;
+    }
+    @media (max-width: 980px){ .kpiRow{grid-template-columns:1fr} }
+
+    .kpi{
+      border:1px solid rgba(167,139,250,.18);
+      background: rgba(9,9,20,.35);
+      border-radius:18px;
+      padding:12px;
+    }
+    .kpi .label{color:var(--muted2); font-size:12px; margin-bottom:6px}
+    .kpi .value{
+      font-size:22px;
+      font-weight:900;
+      letter-spacing:.4px;
+      display:flex; align-items:baseline; gap:8px;
+    }
+    .kpi .value span{font-size:12px; color:var(--muted)}
+    .tag{
+      display:inline-flex; align-items:center; gap:8px;
+      margin-top:10px;
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(185,189,245,.18);
+      background: rgba(18,18,54,.35);
+      color:var(--muted);
+      width:max-content;
+    }
+    .dot{width:9px;height:9px;border-radius:999px; display:inline-block; box-shadow:0 0 0 3px rgba(255,255,255,.05)}
+    .dot.good{background:var(--good)}
+    .dot.bad{background:var(--bad)}
+    .dot.warn{background:var(--warn)}
+
+    .tabs{
+      display:flex; gap:10px; flex-wrap:wrap;
+      margin-top:12px;
+    }
+    .tab{
+      cursor:pointer;
+      border:1px solid rgba(167,139,250,.22);
+      color:var(--muted);
+      padding:8px 10px;
+      border-radius:999px;
+      background: rgba(9,9,20,.30);
+      font-weight:800;
+      font-size:12px;
+      user-select:none;
+      transition: transform .15s ease, filter .15s ease, border-color .15s ease;
+    }
+    .tab:hover{transform: translateY(-1px); filter: brightness(1.07); border-color: rgba(167,139,250,.55)}
+    .tab.active{
+      color:var(--text);
+      background: linear-gradient(180deg, rgba(167,139,250,.22), rgba(124,58,237,.18));
+      border-color: rgba(167,139,250,.6);
+    }
+
+    .panel{display:none; margin-top:12px}
+    .panel.active{display:block}
+
+    .chartBox{
+      border:1px solid rgba(167,139,250,.18);
+      background: rgba(9,9,20,.35);
+      border-radius:18px;
+      padding:12px;
+    }
+    canvas{width:100%; height:240px; display:block}
+
+    .insights{
+      margin-top:12px;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:10px;
+    }
+
+    .insight{
+      border:1px solid rgba(167,139,250,.18);
+      background: rgba(9,9,20,.34);
+      border-radius:18px;
+      padding:12px;
+    }
+    .insight .head{
+      display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+      margin-bottom:8px;
+    }
+    .insight .head b{font-weight:900; letter-spacing:.2px}
+    .insight .head small{color:var(--muted2); font-weight:700}
+    .insight p{margin:0; color:var(--muted); font-size:13px; line-height:1.4}
+
+    .sideStack{display:grid; gap:14px}
+    .mini{
+      border:1px solid rgba(167,139,250,.18);
+      background: rgba(9,9,20,.35);
+      border-radius:18px;
+      padding:12px;
+    }
+    .mini h3{
+      margin:0 0 10px;
+      font-size:13px;
+      color:var(--muted);
+      letter-spacing:.25px;
+    }
+    .row{
+      display:flex; justify-content:space-between; gap:12px; align-items:center;
+      padding:8px 0;
+      border-top:1px dashed rgba(185,189,245,.12);
+    }
+    .row:first-of-type{border-top:none}
+    .row .name{color:var(--muted2); font-size:12px; font-weight:800}
+    .row .num{font-weight:900; letter-spacing:.25px}
+    .row .num.good{color:var(--good)}
+    .row .num.bad{color:var(--bad)}
+    .row .num.warn{color:var(--warn)}
+
+    .note{
+      margin-top:10px;
+      color:var(--muted2);
+      font-size:12px;
+      line-height:1.35;
+    }
+
+    .footer{
+      margin-top:14px;
+      color:rgba(185,189,245,.75);
+      font-size:12px;
+      text-align:center;
+    }
+
+    /* Live background pulse tied to selected tab */
+    .bgPulse{
+      position:fixed; inset:0; pointer-events:none; z-index:-1;
+      opacity:.9;
+      transition: filter .25s ease, opacity .25s ease;
+    }
+    .bgPulse::before{
+      content:"";
+      position:absolute; inset:-10%;
+      background:
+        radial-gradient(800px 450px at 20% 20%, var(--pulseA), transparent 60%),
+        radial-gradient(650px 400px at 80% 25%, var(--pulseB), transparent 58%),
+        radial-gradient(700px 450px at 55% 85%, var(--pulseC), transparent 60%);
+      filter: blur(10px);
+    }
+
+    .sr{position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden}
+  </style>
+</head>
+<body>
+  <div class="bgPulse" id="bgPulse" style="--pulseA: rgba(167,139,250,.10); --pulseB: rgba(124,58,237,.09); --pulseC: rgba(72,213,151,.05);"></div>
+
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>Spruce Street CMA — Deductions & Inference Dashboard</h1>
+        <p>
+          Built from your Excel summary (Static vs Flexible + Labor Variances). Clean story: <b>activity distortion</b> → <b>true overrun</b> → <b>root cause</b>.
+        </p>
+      </div>
+
+      <div class="pillrow">
+        <div class="pill"><span class="dot warn"></span><b id="headline">True Overrun</b> <span id="headlineVal">₹ 4,112.40 U</span></div>
+        <div class="pill"><span class="dot good"></span><b>Efficiency</b> <span id="effPill">Favorable</span></div>
+        <button class="btn" id="btnReset">Reset to Excel values</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- MAIN -->
+      <section class="card">
+        <h2>Executive Snapshot</h2>
+
+        <div class="kpiRow">
+          <div class="kpi">
+            <div class="label">Actual output</div>
+            <div class="value"><span id="kpiOutput">156,600</span> <span>pounds</span></div>
+            <div class="tag"><span class="dot warn"></span>Activity level is higher than plan → use flexible budget.</div>
+          </div>
+
+          <div class="kpi">
+            <div class="label">Static variance</div>
+            <div class="value"><span id="kpiStaticVar">7,462.00</span> <span id="kpiStaticDir">U</span></div>
+            <div class="tag"><span class="dot warn"></span>Static budget looks worse because volume changed.</div>
+          </div>
+
+          <div class="kpi">
+            <div class="label">Flexible budget variance (true)</div>
+            <div class="value"><span id="kpiFlexVar">4,112.40</span> <span id="kpiFlexDir">U</span></div>
+            <div class="tag"><span class="dot bad"></span>Real cost control issue after adjusting for output.</div>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Dashboard Tabs">
+          <div class="tab active" data-tab="overview" role="tab" aria-selected="true">Overview</div>
+          <div class="tab" data-tab="variance" role="tab" aria-selected="false">Variance Decomposition</div>
+          <div class="tab" data-tab="labor" role="tab" aria-selected="false">Labor Diagnosis</div>
+          <div class="tab" data-tab="actions" role="tab" aria-selected="false">Final Inference & Actions</div>
+        </div>
+
+        <!-- PANELS -->
+        <div class="panel active" id="panel-overview" role="tabpanel">
+          <div class="chartBox">
+            <canvas id="chartMain" aria-label="Cost and variance overview chart"></canvas>
+          </div>
+
+          <div class="insights">
+            <div class="insight">
+              <div class="head">
+                <b>What the numbers are saying</b>
+                <small>Exam-ready phrasing</small>
+              </div>
+              <p>
+                The static budget variance is <b>inflated</b> because output deviated from plan. After re-basing with a flexible budget,
+                the <b>true unfavorable variance</b> is the flexible budget variance.
+              </p>
+            </div>
+
+            <div class="insight">
+              <div class="head">
+                <b>High-impact punchline</b>
+                <small>Use in viva / PPT</small>
+              </div>
+              <p>
+                “The issue isn’t operational inefficiency — it’s a <b>cost structure mismatch</b> (rate-driven) under higher activity.”
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-variance" role="tabpanel">
+          <div class="chartBox">
+            <canvas id="chartVariance"></canvas>
+          </div>
+
+          <div class="insights">
+            <div class="insight">
+              <div class="head">
+                <b>Distortion check: Static vs Flexible</b>
+                <small id="distortPct">—</small>
+              </div>
+              <p id="distortText"></p>
+            </div>
+            <div class="insight">
+              <div class="head">
+                <b>Interpretation</b>
+                <small>What to write</small>
+              </div>
+              <p>
+                Static variance mixes two effects: (1) volume change and (2) cost control. Flexible variance isolates (2),
+                so it’s the fair metric for managerial performance.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-labor" role="tabpanel">
+          <div class="chartBox">
+            <canvas id="chartLabor"></canvas>
+          </div>
+
+          <div class="insights">
+            <div class="insight">
+              <div class="head">
+                <b>Root cause</b>
+                <small id="rootCauseBadge">—</small>
+              </div>
+              <p id="rootCauseText"></p>
+            </div>
+            <div class="insight">
+              <div class="head">
+                <b>Operational signal</b>
+                <small>Performance lens</small>
+              </div>
+              <p>
+                Efficiency variance is a process competence signal (usage/time). Rate variance is a procurement/HR/market-rate signal.
+                Your sheet shows the problem is <b>rate</b>, not <b>effort</b>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-actions" role="tabpanel">
+          <div class="insights">
+            <div class="insight">
+              <div class="head">
+                <b>Final inference (boardroom version)</b>
+                <small>One-slide summary</small>
+              </div>
+              <p id="finalInference"></p>
+            </div>
+
+            <div class="insight">
+              <div class="head">
+                <b>Corrective actions</b>
+                <small>What to recommend</small>
+              </div>
+              <p>
+                1) Tighten labor rate governance (vendor/contract/OT controls).<br/>
+                2) Lock a standard rate band and trigger approvals above threshold.<br/>
+                3) Protect efficiency: keep process discipline, don’t cut headcount blindly.
+              </p>
+            </div>
+
+            <div class="insight">
+              <div class="head">
+                <b>How to present the logic (sequence)</b>
+                <small>Marks magnet</small>
+              </div>
+              <p>
+                Output → Static budget → Actual → Static variance → Flexible budget → Flexible variance → Rate vs Efficiency → Net labor variance → Inference.
+              </p>
+            </div>
+          </div>
+
+          <div class="mini" style="margin-top:12px">
+            <h3>Editable Inputs (match/adjust the Excel numbers)</h3>
+            <div class="row"><div class="name">Actual pounds</div><div><input id="inOutput" type="number" step="1" style="width:160px;border-radius:12px;border:1px solid rgba(167,139,250,.25);background:rgba(9,9,20,.35);color:var(--text);padding:8px 10px;font-weight:900" /></div></div>
+            <div class="row"><div class="name">Total Static Budget</div><div><input id="inStaticBudget" type="number" step="0.01" style="width:160px;border-radius:12px;border:1px solid rgba(167,139,250,.25);background:rgba(9,9,20,.35);color:var(--text);padding:8px 10px;font-weight:900" /></div></div>
+            <div class="row"><div class="name">Total Actual Cost</div><div><input id="inActualCost" type="number" step="0.01" style="width:160px;border-radius:12px;border:1px solid rgba(167,139,250,.25);background:rgba(9,9,20,.35);color:var(--text);padding:8px 10px;font-weight:900" /></div></div>
+            <div class="row"><div class="name">Total Flexible Budget</div><div><input id="inFlexBudget" type="number" step="0.01" style="width:160px;border-radius:12px;border:1px solid rgba(167,139,250,.25);background:rgba(9,9,20,.35);color:var(--text);padding:8px 10px;font-weight:900" /></div></div>
+            <div class="row"><div class="name">Labor Rate Variance</div><div><input id="inLRV" type="number" step="0.01" style="width:160px;border-radius:12px;border:1px solid rgba(167,139,250,.25);background:rgba(9,9,20,.35);color:var(--text);padding:8px 10px;font-weight:900" /></div></div>
+            <div class="row"><div class="name">Labor Efficiency Variance</div><div><input id="inLEV" type="number" step="0.01" style="width:160px;border-radius:12px;border:1px solid rgba(167,139,250,.25);background:rgba(9,9,20,.35);color:var(--text);padding:8px 10px;font-weight:900" /></div></div>
+            <div class="row">
+              <div class="name">Update dashboard</div>
+              <div><button class="btn" id="btnApply">Apply</button></div>
+            </div>
+            <div class="note">
+              Tip: Keep sign convention consistent (U = positive adverse, F = negative favorable). This file uses Efficiency as negative for favorable.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SIDE -->
+      <aside class="sideStack">
+        <div class="card">
+          <h2>Numbers (as in Excel summary)</h2>
+          <div class="mini">
+            <h3>Budget & Cost</h3>
+            <div class="row"><div class="name">Static Budget</div><div class="num" id="sStaticBudget">—</div></div>
+            <div class="row"><div class="name">Actual Cost</div><div class="num" id="sActualCost">—</div></div>
+            <div class="row"><div class="name">Flexible Budget</div><div class="num" id="sFlexBudget">—</div></div>
+          </div>
+
+          <div class="mini" style="margin-top:12px">
+            <h3>Variances</h3>
+            <div class="row"><div class="name">Static Variance</div><div class="num" id="sStaticVar">—</div></div>
+            <div class="row"><div class="name">Flexible Variance</div><div class="num" id="sFlexVar">—</div></div>
+          </div>
+
+          <div class="mini" style="margin-top:12px">
+            <h3>Labor</h3>
+            <div class="row"><div class="name">Rate Variance</div><div class="num" id="sLRV">—</div></div>
+            <div class="row"><div class="name">Efficiency Variance</div><div class="num" id="sLEV">—</div></div>
+            <div class="row"><div class="name">Net Labor Variance</div><div class="num" id="sNetLV">—</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Storyline (presentation-ready)</h2>
+          <div class="mini">
+            <h3>1-slide Script</h3>
+            <div class="note" id="scriptText" style="font-size:13px;color:var(--muted);line-height:1.45">
+              —
+            </div>
+          </div>
+          <div class="footer">Spruce Street CMA • Insight UI • Single-file HTML</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // ====== DEFAULTS from your Excel "4_Summary" sheet ======
+    const DEFAULTS = {
+      output: 156600,
+      staticBudget: 21625.00,
+      actualCost: 29087.00,
+      staticVariance: 7462.00,          // Actual - Static
+      flexBudget: 24974.60,
+      flexVariance: 4112.40,            // Actual - Flexible
+      lrv: 1472.04,                     // positive = Unfavorable
+      lev: -234.90                      // negative = Favorable
+    };
+
+    const state = {...DEFAULTS};
+
+    // ====== helpers ======
+    const fmt = (n) => {
+      const sign = n < 0 ? "-" : "";
+      const abs = Math.abs(n);
+      return sign + abs.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    };
+    const fmt0 = (n) => n.toLocaleString(undefined, {maximumFractionDigits:0});
+    const dirUF = (n) => n < 0 ? "F" : "U";
+    const clsUF = (n) => n < 0 ? "good" : "bad";
+
+    function setPulse(mode){
+      const el = document.getElementById("bgPulse");
+      // four moods
+      const moods = {
+        overview: ["rgba(167,139,250,.10)","rgba(124,58,237,.09)","rgba(72,213,151,.05)"],
+        variance: ["rgba(255,216,107,.10)","rgba(167,139,250,.08)","rgba(124,58,237,.06)"],
+        labor: ["rgba(72,213,151,.10)","rgba(167,139,250,.08)","rgba(255,107,139,.06)"],
+        actions: ["rgba(167,139,250,.10)","rgba(72,213,151,.08)","rgba(255,216,107,.06)"]
+      };
+      const m = moods[mode] || moods.overview;
+      el.style.setProperty("--pulseA", m[0]);
+      el.style.setProperty("--pulseB", m[1]);
+      el.style.setProperty("--pulseC", m[2]);
+    }
+
+    // ====== Simple canvas charting (no external libs) ======
+    function drawBarChart(canvas, labels, values, opts = {}){
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+
+      const pad = 34;
+      const top = 18;
+      const bottom = 32;
+      const left = 14;
+
+      ctx.clearRect(0,0,w,h);
+
+      // grid bg
+      ctx.fillStyle = "rgba(9,9,20,.20)";
+      ctx.fillRect(0,0,w,h);
+
+      // compute scale
+      const max = Math.max(...values.map(v=>Math.abs(v))) || 1;
+      const yMax = max * 1.15;
+
+      // axes
+      ctx.strokeStyle = "rgba(185,189,245,.16)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(left+pad, top);
+      ctx.lineTo(left+pad, h-bottom);
+      ctx.lineTo(w-12, h-bottom);
+      ctx.stroke();
+
+      // title
+      if(opts.title){
+        ctx.fillStyle = "rgba(238,240,255,.92)";
+        ctx.font = "800 13px ui-sans-serif, system-ui";
+        ctx.fillText(opts.title, left+pad, 14);
+      }
+
+      const n = labels.length;
+      const innerW = (w - (left+pad) - 18);
+      const innerH = (h - top - bottom);
+      const barW = innerW / Math.max(n,1) * 0.62;
+      const gap = innerW / Math.max(n,1) * 0.38;
+      const zeroY = top + innerH/2;
+
+      // if all positive or all negative: move baseline to bottom/top
+      const allPos = values.every(v=>v>=0);
+      const allNeg = values.every(v=>v<=0);
+      const baseY = allPos ? (top+innerH) : (allNeg ? top : zeroY);
+
+      // draw zero line if mixed
+      if(!allPos && !allNeg){
+        ctx.strokeStyle = "rgba(167,139,250,.25)";
+        ctx.setLineDash([6,6]);
+        ctx.beginPath();
+        ctx.moveTo(left+pad, baseY);
+        ctx.lineTo(w-12, baseY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // bars
+      for(let i=0;i<n;i++){
+        const x = left+pad + i*(barW+gap) + gap*0.5;
+        const v = values[i];
+        const mag = Math.abs(v)/yMax;
+        const bh = mag * innerH * (allPos || allNeg ? 1 : 0.90);
+
+        const y = (allPos)
+          ? (top+innerH - bh)
+          : (allNeg)
+            ? (top)
+            : (v>=0 ? baseY - bh : baseY);
+
+        const hh = (allPos||allNeg) ? bh : bh;
+
+        // color based on favorable/unfavorable or provided scheme
+        let fill = "rgba(167,139,250,.55)";
+        if(opts.mode === "uf"){
+          fill = v < 0 ? "rgba(72,213,151,.60)" : "rgba(255,107,139,.62)";
+        }
+        if(opts.mode === "neutral"){
+          fill = "rgba(167,139,250,.55)";
+        }
+
+        // rounded rect
+        roundRect(ctx, x, y, barW, hh, 10, fill);
+
+        // value label
+        ctx.fillStyle = "rgba(238,240,255,.92)";
+        ctx.font = "800 11px ui-sans-serif, system-ui";
+        const text = opts.valueFmt ? opts.valueFmt(v) : fmt(v);
+        const tw = ctx.measureText(text).width;
+        const ty = (allPos) ? (y-6) : (allNeg ? (top+innerH+16) : (v>=0 ? (y-6) : (y+hh+14)));
+        ctx.fillText(text, x + (barW-tw)/2, Math.max(18, Math.min(h-10, ty)));
+
+        // x label
+        ctx.fillStyle = "rgba(185,189,245,.85)";
+        ctx.font = "800 11px ui-sans-serif, system-ui";
+        const lx = labels[i];
+        const ltw = ctx.measureText(lx).width;
+        ctx.fillText(lx, x + (barW-ltw)/2, h-10);
+      }
+    }
+
+    function roundRect(ctx, x, y, w, h, r, fill){
+      const rr = Math.min(r, w/2, h/2);
+      ctx.beginPath();
+      ctx.moveTo(x+rr, y);
+      ctx.arcTo(x+w, y, x+w, y+h, rr);
+      ctx.arcTo(x+w, y+h, x, y+h, rr);
+      ctx.arcTo(x, y+h, x, y, rr);
+      ctx.arcTo(x, y, x+w, y, rr);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      // subtle stroke
+      ctx.strokeStyle = "rgba(185,189,245,.12)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // ====== Insights engine ======
+    function compute(){
+      // keep variances consistent with budgets if user edits
+      state.staticVariance = +(state.actualCost - state.staticBudget).toFixed(2);
+      state.flexVariance   = +(state.actualCost - state.flexBudget).toFixed(2);
+      state.netLV = +(state.lrv + state.lev).toFixed(2);
+    }
+
+    function render(){
+      compute();
+
+      // KPIs
+      document.getElementById("kpiOutput").textContent = fmt0(state.output);
+      document.getElementById("kpiStaticVar").textContent = fmt(state.staticVariance);
+      document.getElementById("kpiStaticDir").textContent = dirUF(state.staticVariance);
+      document.getElementById("kpiFlexVar").textContent = fmt(state.flexVariance);
+      document.getElementById("kpiFlexDir").textContent = dirUF(state.flexVariance);
+
+      // headline pills
+      document.getElementById("headlineVal").textContent = `₹ ${fmt(state.flexVariance)} ${dirUF(state.flexVariance)}`;
+      document.getElementById("effPill").textContent = (state.lev < 0) ? "Favorable" : "Unfavorable";
+
+      // side numbers
+      document.getElementById("sStaticBudget").textContent = "₹ " + fmt(state.staticBudget);
+      document.getElementById("sActualCost").textContent = "₹ " + fmt(state.actualCost);
+      document.getElementById("sFlexBudget").textContent = "₹ " + fmt(state.flexBudget);
+
+      setNum("sStaticVar", state.staticVariance);
+      setNum("sFlexVar", state.flexVariance);
+
+      setNum("sLRV", state.lrv);
+      setNum("sLEV", state.lev);
+      setNum("sNetLV", state.netLV);
+
+      function setNum(id, v){
+        const el = document.getElementById(id);
+        el.textContent = "₹ " + fmt(v) + " " + dirUF(v);
+        el.classList.remove("good","bad","warn");
+        // for variances: negative = favorable
+        el.classList.add(v < 0 ? "good" : "bad");
+      }
+
+      // Charts
+      drawBarChart(
+        document.getElementById("chartMain"),
+        ["Static Budget","Actual Cost","Flexible Budget","Static Var","Flex Var"],
+        [state.staticBudget, state.actualCost, state.flexBudget, state.staticVariance, state.flexVariance],
+        { title: "Budget vs Actual (and Variances)", mode:"neutral" }
+      );
+
+      drawBarChart(
+        document.getElementById("chartVariance"),
+        ["Static Var","Flex Var","Distortion"],
+        [state.staticVariance, state.flexVariance, (state.staticVariance - state.flexVariance)],
+        { title: "Variance Decomposition (U/F)", mode:"uf", valueFmt:(v)=> `₹ ${fmt(v)} ${dirUF(v)}` }
+      );
+
+      drawBarChart(
+        document.getElementById("chartLabor"),
+        ["Rate Var","Efficiency Var","Net Labor Var"],
+        [state.lrv, state.lev, state.netLV],
+        { title: "Labor Diagnosis (U/F)", mode:"uf", valueFmt:(v)=> `₹ ${fmt(v)} ${dirUF(v)}` }
+      );
+
+      // Distortion insight
+      const distortion = state.staticVariance - state.flexVariance;
+      const distortionPct = (Math.abs(state.staticVariance) < 1e-9)
+        ? 0
+        : (Math.abs(distortion) / Math.abs(state.staticVariance)) * 100;
+
+      document.getElementById("distortPct").textContent = `${distortionPct.toFixed(1)}% of static variance is volume distortion`;
+      document.getElementById("distortText").textContent =
+        `Static variance = ₹ ${fmt(state.staticVariance)} ${dirUF(state.staticVariance)}. ` +
+        `Flexible variance = ₹ ${fmt(state.flexVariance)} ${dirUF(state.flexVariance)}. ` +
+        `So distortion (volume-driven) = ₹ ${fmt(distortion)} ${dirUF(distortion)} — ` +
+        `meaning the static figure overstates the controllable overrun by activity effects.`;
+
+      // Root cause insight
+      const root = Math.abs(state.lrv) >= Math.abs(state.lev) ? "Rate-driven" : "Efficiency-driven";
+      document.getElementById("rootCauseBadge").textContent = root;
+      if(root === "Rate-driven"){
+        document.getElementById("rootCauseText").textContent =
+          `Labor rate variance is ₹ ${fmt(state.lrv)} ${dirUF(state.lrv)}, while efficiency is ₹ ${fmt(state.lev)} ${dirUF(state.lev)}. ` +
+          `This indicates the primary issue is wage/contract/OT control rather than shop-floor productivity.`;
+      }else{
+        document.getElementById("rootCauseText").textContent =
+          `Efficiency variance dominates. This indicates process/time usage needs improvement (training, standard times, scheduling), more than wage rate control.`;
+      }
+
+      // Final inference
+      const inf =
+        `After adjusting for output via flexible budgeting, the true performance gap is ` +
+        `₹ ${fmt(state.flexVariance)} ${dirUF(state.flexVariance)}. ` +
+        `Labor shows net variance ₹ ${fmt(state.netLV)} ${dirUF(state.netLV)} with a ${root.toLowerCase()} pattern. ` +
+        `So the managerial conclusion is: don’t punish efficiency; fix rate governance and cost discipline under higher activity.`;
+      document.getElementById("finalInference").textContent = inf;
+
+      // Script
+      document.getElementById("scriptText").innerHTML =
+        `• Output achieved: <b>${fmt0(state.output)}</b> pounds → static budget becomes unfair.<br/>` +
+        `• Static variance: <b>₹ ${fmt(state.staticVariance)} ${dirUF(state.staticVariance)}</b> (inflated by volume).<br/>` +
+        `• Flexible variance (true): <b>₹ ${fmt(state.flexVariance)} ${dirUF(state.flexVariance)}</b> → controllable overrun.<br/>` +
+        `• Labor: Rate <b>₹ ${fmt(state.lrv)} ${dirUF(state.lrv)}</b>, Efficiency <b>₹ ${fmt(state.lev)} ${dirUF(state.lev)}</b>, Net <b>₹ ${fmt(state.netLV)} ${dirUF(state.netLV)}</b>.<br/>` +
+        `• Inference: <b>${root}</b> → fix contracts/rates; preserve process efficiency.`;
+    }
+
+    // ====== Tabs ======
+    const tabs = document.querySelectorAll(".tab");
+    tabs.forEach(t=>{
+      t.addEventListener("click", ()=>{
+        tabs.forEach(x=>x.classList.remove("active"));
+        t.classList.add("active");
+        const tab = t.dataset.tab;
+        document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+        document.getElementById("panel-"+tab).classList.add("active");
+        setPulse(tab);
+        // redraw charts on tab switch (layout might change)
+        setTimeout(render, 40);
+      });
+    });
+
+    // ====== Inputs ======
+    function bindInputs(){
+      document.getElementById("inOutput").value = state.output;
+      document.getElementById("inStaticBudget").value = state.staticBudget;
+      document.getElementById("inActualCost").value = state.actualCost;
+      document.getElementById("inFlexBudget").value = state.flexBudget;
+      document.getElementById("inLRV").value = state.lrv;
+      document.getElementById("inLEV").value = state.lev;
+    }
+
+    document.getElementById("btnApply").addEventListener("click", ()=>{
+      state.output = +document.getElementById("inOutput").value || 0;
+      state.staticBudget = +document.getElementById("inStaticBudget").value || 0;
+      state.actualCost = +document.getElementById("inActualCost").value || 0;
+      state.flexBudget = +document.getElementById("inFlexBudget").value || 0;
+      state.lrv = +document.getElementById("inLRV").value || 0;
+      state.lev = +document.getElementById("inLEV").value || 0;
+      render();
+    });
+
+    document.getElementById("btnReset").addEventListener("click", ()=>{
+      Object.assign(state, DEFAULTS);
+      bindInputs();
+      render();
+    });
+
+    // Redraw on resize
+    window.addEventListener("resize", ()=>{
+      render();
+    });
+
+    // Init
+    bindInputs();
+    setPulse("overview");
+    render();
+  </script>
+</body>
+</html>
